@@ -64,8 +64,12 @@ export type FplEntry = {
   current_event: number
 }
 
+// NOTE: the history endpoint returns { current: [...], past: [...], chips }
+// — there is no `history` key. Reading history.history used to throw and
+// break the whole Live load with "Could not find a team".
 export type EntryHistory = {
-  history: { event: number; points: number; total_points: number; rank: number; event_transfers_cost: number }[]
+  current: { event: number; points: number; total_points: number; rank: number; event_transfers_cost: number }[]
+  past: { season_name: string; total_points: number; rank: number }[]
   chips: { name: string; event: number }[]
 }
 
@@ -90,7 +94,7 @@ export const getFixtures = (event?: number) =>
 // details come from `entry/{id}/` and bank/value from the picks response.
 export const getEntry = (id: number) => fplFetch<FplEntry>(`entry/${id}/`)
 export const getEntryHistory = (id: number) =>
-  fplFetch<{ history: EntryHistory['history']; chips: EntryHistory['chips'] }>(`entry/${id}/history/`)
+  fplFetch<{ current: EntryHistory['current']; chips: EntryHistory['chips'] }>(`entry/${id}/history/`)
 export const getEntryPicks = (id: number, event: number) =>
   fplFetch<EntryPicks>(`entry/${id}/event/${event}/picks/`)
 
