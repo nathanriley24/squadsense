@@ -27,8 +27,8 @@ export default function Live({ data, onTeamLoaded }: {
     setLoading(true); setError('')
     try {
       const [entryData, history] = await Promise.all([getEntry(id), getEntryHistory(id)])
-      const latest = history.history[history.history.length - 1]
-      const prev = history.history[history.history.length - 2]
+      const latest = history.current[history.current.length - 1]
+      const prev = history.current[history.current.length - 2]
       const picksRes = await getEntryPicks(id, latest?.event ?? gw)
       const bank = (picksRes.entry_history?.bank ?? entryData.last_deadline_bank) / 10
       const value = (picksRes.entry_history?.value ?? entryData.last_deadline_value) / 10
