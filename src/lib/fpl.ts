@@ -63,7 +63,9 @@ export type EntryHistory = {
 }
 
 export async function fplFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/fpl/${path}`)
+  // Query-param form: /api/fpl is a single serverless file, not a dynamic
+  // route, so the FPL path travels in ?path=.
+  const res = await fetch(`/api/fpl?path=${encodeURIComponent(path)}`)
   if (!res.ok) throw new Error(`FPL API ${path} returned ${res.status}`)
   return res.json() as Promise<T>
 }
