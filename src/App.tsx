@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import CheatSheet from './components/CheatSheet'
 import MyTeam, { type LiveTeamData } from './components/MyTeam'
 import Live from './components/Live'
@@ -35,31 +35,35 @@ export default function App() {
   const [userEmail, setUserEmail] = useState('')
   const [accountMsg, setAccountMsg] = useState('')
   const [dark, setDark] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
 
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const boot = await getBootstrap()
-        if (cancelled) return
-        setData(boot)
-        const next = boot.events.find((e) => e.is_next) ?? boot.events.find((e) => e.is_current)
-        if (next) {
-          const fx = await getFixtures(next.id)
-          if (!cancelled) setFixtures(fx)
-        }
-      } catch (e) {
-        if (!cancelled) setError(`Could not load live FPL data: ${String(e)}. Check your connection and try again.`)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-    return () => { cancelled = true }
+  const loadData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true)
+    try {
+      const boot = await getBootstrap()
+      setData(boot)
+      // All fixtures, not just next gameweek: the cheat sheet's next-5
+      // fixture ticker and the Live tab's fixtures both need the full list.
+      const fx = await getFixtures()
+      setFixtures(fx)
+      setUpdatedAt(new Date())
+      setError('')
+    } catch (e) {
+      setError(`Could not load live FPL data: ${String(e)}. Check your connection and try again.`)
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
   }, [])
+
+  useEffect(() => {
+    void loadData()
+  }, [loadData])
 
   useEffect(() => {
     if (!supabase) return
@@ -101,6 +105,9 @@ export default function App() {
           <div className="flex items-center justify-between gap-3">
             <img src="/logo-wordmark.png" alt="SquadSense" className="h-10 md:h-12 w-auto" />
             <div className="flex items-center gap-2">
+              <button className="text-sm bg-white/10 rounded-full px-3 py-1.5" disabled={refreshing} onClick={() => void loadData(true)}>
+                {refreshing ? '↻ Refreshing…' : '↻ Refresh'}
+              </button>
               <button className="text-sm bg-white/10 rounded-full px-3 py-1.5" onClick={() => setDark(!dark)}>
                 {dark ? '☀️ Light' : '🌙 Dark'}
               </button>
@@ -121,7 +128,9 @@ export default function App() {
           </h1>
           <p className="text-white/70 mt-1">Fantasy Premier League · Deadline {deadlineLabel}</p>
           <p className="text-2xl md:text-3xl font-bold mt-4 tabular-nums" aria-label="Time until deadline">{countdown}</p>
-          <p className="text-white/60 text-sm">until the deadline</p>
+          <p className="text-white/60 text-sm">
+            until the deadline{data ? ` · ${data.total_players.toLocaleString('en-GB')} managers playing` : ''}
+          </p>
         </div>
       </header>
 
@@ -156,7 +165,7 @@ export default function App() {
 
         {!loading && !error && data && (
           <>
-            {tab === 'cheat' && <CheatSheet data={data} fixtures={fixtures} />}
+            {tab === 'cheat' && <CheatSheet data={data} fixtures={fixtures} updatedAt={updatedAt} />}
             {tab === 'myteam' && (
               <>
                 <MyTeam data={data} liveTeam={liveTeam} userId={userId} onRequireAuth={() => setAuthOpen(true)} />
@@ -174,7 +183,7 @@ export default function App() {
                 )}
               </>
             )}
-            {tab === 'live' && <Live data={data} onTeamLoaded={setLiveTeam} />}
+            {tab === 'live' && <Live data={data} fixtures={fixtures} onTeamLoaded={setLiveTeam} onOpenMyTeam={() => setTab('myteam')} />}
           </>
         )}
       </main>
