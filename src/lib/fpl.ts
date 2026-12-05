@@ -54,12 +54,24 @@ export type Fixture = {
   team_a_difficulty: number
 }
 
+export type FplEntry = {
+  id: number
+  player_first_name: string
+  player_last_name: string
+  name: string
+  last_deadline_bank: number
+  last_deadline_value: number
+  current_event: number
+}
+
 export type EntryHistory = {
-  entry: { id: number; player_first_name: string; player_last_name: string; name: string; bank: number; value: number }
   history: { event: number; points: number; total_points: number; rank: number; event_transfers_cost: number }[]
-  picks: { event: number; picks: { element: number; position: number; is_captain: boolean; is_vice_captain: boolean; multiplier: number }[] }[]
   chips: { name: string; event: number }[]
-  leagues: { classic: { id: number; name: string }[] }
+}
+
+export type EntryPicks = {
+  picks: { element: number; position: number; is_captain: boolean; is_vice_captain: boolean; multiplier: number }[]
+  entry_history: { event: number; points: number; total_points: number; bank: number; value: number }
 }
 
 export async function fplFetch<T>(path: string): Promise<T> {
@@ -73,11 +85,14 @@ export async function fplFetch<T>(path: string): Promise<T> {
 export const getBootstrap = () => fplFetch<Bootstrap>('bootstrap-static/')
 export const getFixtures = (event?: number) =>
   fplFetch<Fixture[]>(event ? `fixtures/?event=${event}` : 'fixtures/')
-export const getEntry = (id: number) => fplFetch<EntryHistory>(`entry/${id}/event/13/`)
+// NOTE: there is no bare `entry/{id}/event/{event}/` endpoint in the official
+// FPL API — that call 404s and used to break the whole Live load. Team
+// details come from `entry/{id}/` and bank/value from the picks response.
+export const getEntry = (id: number) => fplFetch<FplEntry>(`entry/${id}/`)
 export const getEntryHistory = (id: number) =>
   fplFetch<{ history: EntryHistory['history']; chips: EntryHistory['chips'] }>(`entry/${id}/history/`)
 export const getEntryPicks = (id: number, event: number) =>
-  fplFetch<{ picks: EntryHistory['picks'][number]['picks'] }>(`entry/${id}/event/${event}/picks/`)
+  fplFetch<EntryPicks>(`entry/${id}/event/${event}/picks/`)
 
 export const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'] as const
 export const posName = (t: number) => POSITIONS[t - 1] ?? '?'
