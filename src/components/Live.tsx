@@ -30,7 +30,9 @@ export default function Live({ data, onTeamLoaded }: {
       const latest = history.history[history.history.length - 1]
       const prev = history.history[history.history.length - 2]
       const picksRes = await getEntryPicks(id, latest?.event ?? gw)
-      setEntry({ id, name: entryData.entry.name, manager: `${entryData.entry.player_first_name} ${entryData.entry.player_last_name}`, bank: entryData.entry.bank / 10, value: entryData.entry.value / 10 })
+      const bank = (picksRes.entry_history?.bank ?? entryData.last_deadline_bank) / 10
+      const value = (picksRes.entry_history?.value ?? entryData.last_deadline_value) / 10
+      setEntry({ id, name: entryData.name, manager: `${entryData.player_first_name} ${entryData.player_last_name}`, bank, value })
       setGwPoints(latest?.points ?? null)
       setTotalPoints(latest?.total_points ?? null)
       setRank(latest?.rank ?? null)
@@ -44,7 +46,7 @@ export default function Live({ data, onTeamLoaded }: {
       const cap = picksRes.picks.find((p) => p.is_captain)?.element ?? null
       const vc = picksRes.picks.find((p) => p.is_vice_captain)?.element ?? null
       onTeamLoaded({
-        squad, bank: entryData.entry.bank / 10, captainId: cap, viceCaptainId: vc,
+        squad, bank, captainId: cap, viceCaptainId: vc,
         freeTransfers: Math.min(5, 2), chipsUsed: history.chips.map((c) => c.name),
       })
       localStorage.setItem('squadsense-live-entry-id', String(id))
