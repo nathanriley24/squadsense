@@ -10,7 +10,8 @@ function fplDevProxy(): Plugin {
     name: 'fpl-dev-proxy',
     configureServer(server) {
       server.middlewares.use('/api/fpl', async (req, res) => {
-        const path = req.url?.replace(/^\//, '') ?? ''
+        const parsed = new URL(req.url ?? '/', 'http://localhost')
+        const path = parsed.searchParams.get('path') ?? parsed.pathname.replace(/^\//, '')
         try {
           const upstream = await fetch(`https://fantasy.premierleague.com/api/${path}`, {
             headers: { 'User-Agent': 'SquadSense/1.0', Accept: 'application/json' },
